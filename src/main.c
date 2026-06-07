@@ -24,6 +24,7 @@ while (1)
   if (strcmp(command,"echo")==0)
   {
     printf("{command}");
+    break;
   }
   
   printf("%s: command not found \n", command);
