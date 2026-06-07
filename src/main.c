@@ -10,7 +10,7 @@ while (1)
   /* code */
 
 
-  printf("$ ");
+  printf("$ \n");
 
   char command[1024];
   fgets(command, sizeof(command), stdin);
