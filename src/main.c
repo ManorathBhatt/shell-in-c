@@ -21,11 +21,10 @@ while (1)
       break;
   }
 
-  if (strcmp(command,"echo")==0)
-  {
-    printf("{command}");
-    break;
+  if (strncmp(command, "echo ", 5) == 0) {
+    printf("%s\n", command + 5);
   }
+
   
   printf("%s: command not found \n", command);
 
