@@ -20,6 +20,12 @@ while (1)
   {
       break;
   }
+
+  if (strcmp(command,"echo")==0)
+  {
+    printf("{command}");
+  }
+  
   printf("%s: command not found \n", command);
 
   
