@@ -24,25 +24,29 @@ int main(int argc, char *argv[])
     {
       printf("%s\n", command + 5);
     }
+    else if (strcmp(command, "type") == 0)
+    {
+      if (strcmp(command, "exit") == 0 ||
+          strcmp(command, "echo") == 0 ||
+          strcmp(command, "type") == 0)
+      {
+
+        // It IS a builtin
+        printf("%s is a shell builtin\n", command);
+      }
+      else
+      {
+        // It is NOT a builtin (not found)
+        printf("%s: not found\n", command);
+      }
+    }
+
     else
     {
       printf("%s: command not found \n", command);
     }
 
     // Check if the command matches any of the builtins
-    if (strcmp(command, "exit") == 0 ||
-        strcmp(command, "echo") == 0 ||
-        strcmp(command, "type") == 0)
-    {
-
-      // It IS a builtin
-      printf("%s is a shell builtin\n", command);
-    }
-    else
-    {
-      // It is NOT a builtin (not found)
-      printf("%s: not found\n", command);
-    }
 
     return 0;
   }
