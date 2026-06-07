@@ -10,13 +10,13 @@ while (1)
   /* code */
 
 
-  printf("$ \n");
+  printf("$ ");
 
   char command[1024];
   fgets(command, sizeof(command), stdin);
 
   command[strcspn(command, "\r\n")] = '\0';
-  printf("%s: command not found", command);
+  printf("%s: command not found \n", command);
 }
   return 0;
 }
