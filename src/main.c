@@ -20,16 +20,12 @@ while (1)
   {
       break;
   }
-
-  if (strncmp(command, "echo ", 5) == 0) {
+  else if (strncmp(command, "echo ", 5) == 0) {
     printf("%s\n", command + 5);
-    printf("$ ");
-    break;
   }
-
-  
-  printf("%s: command not found \n", command);
-
+  else{
+    printf("%s: command not found \n", command);
+  }
   
 }
   return 0;
