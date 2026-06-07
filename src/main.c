@@ -23,6 +23,7 @@ while (1)
 
   if (strncmp(command, "echo ", 5) == 0) {
     printf("%s\n", command + 5);
+    printf("$ ");
     break;
   }
 
