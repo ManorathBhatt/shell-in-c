@@ -5,6 +5,10 @@
 int main(int argc, char *argv[]) {
   // Flush after every printf
   setbuf(stdout, NULL);
+while (1)
+{
+  /* code */
+
 
   printf("$ ");
 
@@ -13,6 +17,6 @@ int main(int argc, char *argv[]) {
 
   command[strcspn(command, "\r\n")] = '\0';
   printf("%s: command not found", command);
-
+}
   return 0;
 }
