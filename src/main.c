@@ -18,7 +18,7 @@ while (1)
   command[strcspn(command, "\r\n")] = '\0';
   printf("%s: command not found \n", command);
 
-  if (strcmp(command,"exit")==0)
+  if (strcmp(stdin,"exit")==0)
   {
       break;
   }
