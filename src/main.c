@@ -16,34 +16,40 @@ int main(int argc, char *argv[])
     fgets(command, sizeof(command), stdin);
 
     command[strcspn(command, "\r\n")] = '\0';
-    if (strcmp(command, "exit") == 0)
+
+    char *builtin = strtok(command, " ");
+    char *arg = strtok(NULL, " ");
+
+    if (builtin == NULL)
+    {
+      continue;
+    }
+    
+    if (strcmp(builtin, "exit") == 0)
     {
       break;
     }
-    else if (strncmp(command, "echo ", 5) == 0)
+    else if (strcmp(builtin, "echo") == 0)
     {
-      printf("%s\n", command + 5);
+      printf("%s\n", arg ? arg : "");
     }
-    else if (strcmp(command, "type") == 0)
+    else if (strcmp(builtin, "type") == 0)
     {
-      if (strcmp(command, "exit") == 0 ||
-          strcmp(command, "echo") == 0 ||
-          strcmp(command, "type") == 0)
+      if (arg &&
+          (!strcmp(arg, "exit") ||
+           !strcmp(arg, "echo") ||
+           !strcmp(arg, "type")))
       {
-
-        // It IS a builtin
-        printf("%s is a shell builtin\n", command);
+        printf("%s is a shell builtin\n", arg);
       }
       else
       {
-        // It is NOT a builtin (not found)
-        printf("%s: not found\n", command);
+        printf("%s: not found\n", arg);
       }
     }
-
     else
     {
-      printf("%s: command not found \n", command);
+      printf("%s: command not found\n", builtin);
     }
 
     // Check if the command matches any of the builtins
