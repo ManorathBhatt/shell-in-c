@@ -54,6 +54,6 @@ int main(int argc, char *argv[])
 
     // Check if the command matches any of the builtins
 
-    return 0;
   }
+  return 0;
 }
