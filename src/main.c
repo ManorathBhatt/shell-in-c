@@ -18,7 +18,7 @@ int main(int argc, char *argv[])
     command[strcspn(command, "\r\n")] = '\0';
 
     char *builtin = strtok(command, " ");
-    char *arg = strtok(NULL, " ");
+    char *arg = strtok(NULL, "");
 
     if (builtin == NULL)
     {
