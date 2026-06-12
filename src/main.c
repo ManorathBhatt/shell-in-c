@@ -24,7 +24,7 @@ int main(int argc, char *argv[])
     {
       continue;
     }
-    
+
     if (strcmp(builtin, "exit") == 0)
     {
       break;
@@ -44,7 +44,42 @@ int main(int argc, char *argv[])
       }
       else
       {
-        printf("%s: not found\n", arg);
+        char *path_env = getenv("PATH");
+
+        if (path_env != NULL)
+        {
+          char path_copy[4096];
+          strcpy(path_copy, path_env);
+
+          char *dir = strtok(path_copy, ":");
+          int found = 0;
+
+          while (dir != NULL)
+          {
+            char fullpath[4096];
+
+            snprintf(fullpath, sizeof(fullpath), "%s/%s", dir, arg);
+
+            if (access(fullpath, X_OK) == 0)
+            {
+              printf("%s is %s\n", arg, fullpath);
+              found = 1;
+              break;
+            }
+
+            dir = strtok(NULL, ":");
+          }
+
+          if (!found)
+          {
+            printf("%s: not found\n", arg);
+          }
+        }
+
+        else
+        {
+          printf("%s: not found\n", arg);
+        }
       }
     }
     else
@@ -53,7 +88,6 @@ int main(int argc, char *argv[])
     }
 
     // Check if the command matches any of the builtins
-
   }
   return 0;
 }
