@@ -2,6 +2,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <sys/types.h>
+#include <sys/wait.h>
 
 int main(int argc, char *argv[])
 {
@@ -18,8 +20,21 @@ int main(int argc, char *argv[])
 
     command[strcspn(command, "\r\n")] = '\0';
 
-    char *builtin = strtok(command, " ");
-    char *arg = strtok(NULL, "");
+    char *args[100];
+    int count = 0;
+
+    char *token = strtok(command, " ");
+
+    while (token != NULL)
+    {
+      args[count++] = token;
+      token = strtok(NULL, " ");
+    }
+
+    args[count] = NULL;
+
+    char *builtin = args[0];
+    char *arg = args[1];
 
     if (builtin == NULL)
     {
@@ -32,7 +47,15 @@ int main(int argc, char *argv[])
     }
     else if (strcmp(builtin, "echo") == 0)
     {
-      printf("%s\n", arg ? arg : "");
+      for (int i = 1; args[i] != NULL; i++)
+      {
+        printf("%s", args[i]);
+
+        if (args[i + 1] != NULL)
+          printf(" ");
+      }
+
+      printf("\n");
     }
     else if (strcmp(builtin, "type") == 0)
     {
@@ -85,9 +108,20 @@ int main(int argc, char *argv[])
     }
     else
     {
-      printf("%s: command not found\n", builtin);
-    }
+      pid_t pid = fork();
 
+      if (pid == 0)
+      {
+        execvp(args[0], args);
+
+        printf("%s: command not found\n", args[0]);
+        exit(1);
+      }
+      else
+      {
+        wait(NULL);
+      }
+    }
     // Check if the command matches any of the builtins
   }
   return 0;
