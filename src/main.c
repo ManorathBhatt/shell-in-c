@@ -81,7 +81,7 @@ int parse_command(char *command, char *args[])
 
   while (*p)
   {
-    if (*p == ' ')
+    while (*p == ' ')
     {
       p++;
     }
@@ -91,19 +91,25 @@ int parse_command(char *command, char *args[])
       break;
     }
 
-    if (*p == '"')
+    if (*p == '"' || *p == '\'')
     {
-      p++;
+      char quote = *p; // Remember whether it was ' or "
+
+      p++; // Skip opening quote
+
       args[count++] = p;
 
-      while (*p && *p != '"')
+      // Move until matching closing quote
+      while (*p && *p != quote)
       {
         p++;
-        if (*p == '"')
-        {
-          *p = '\0';
-          p++;
-        }
+      }
+
+      // Replace closing quote with string terminator
+      if (*p == quote)
+      {
+        *p = '\0';
+        p++;
       }
     }
     else
@@ -120,7 +126,7 @@ int parse_command(char *command, char *args[])
       }
     }
   }
-  args[count]==NULL;
+  args[count] = NULL;
   return count;
 }
 // ==================================================
@@ -142,8 +148,6 @@ void run_external(char *args[])
 
   wait(NULL);
 }
-
-
 
 int main(int argc, char *argv[])
 {
