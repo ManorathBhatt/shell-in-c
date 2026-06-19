@@ -14,7 +14,8 @@ int is_builtin(char *cmd)
   return !strcmp(cmd, "exit") ||
          !strcmp(cmd, "echo") ||
          !strcmp(cmd, "type") ||
-         !strcmp(cmd, "pwd");
+         !strcmp(cmd, "pwd") ||
+         !strcmp(cmd, "cd");
 }
 
 // ==================================================
@@ -89,7 +90,11 @@ int parse_command(char *command, char *args[])
 
   return count;
 }
-
+// ==================================================
+// REFACTOR #5
+// Executes a non-builtin command and waits for
+// the child process to complete.
+// ==================================================
 void run_external(char *args[])
 {
   pid_t pid = fork();
@@ -103,6 +108,10 @@ void run_external(char *args[])
   }
 
   wait(NULL);
+}
+
+int handle_cd(const char *path)
+{
 }
 
 int main(int argc, char *argv[])
@@ -210,6 +219,26 @@ int main(int argc, char *argv[])
       else
       {
         perror("getcwd");
+      }
+    }
+    // ==========================================
+    // cd
+    // ==========================================
+    else if (strcmp(builtin, "cd") == 0)
+    {
+      if (arg == NULL)
+      {
+        return;
+      }
+
+      if (chdir(arg) != 0)
+      {
+        printf("cd: %s: No such file or directory\n", arg);
+      }
+
+      if (strcmp(arg, "~") == 0)
+      {
+        arg = getenv("HOME");
       }
     }
 
