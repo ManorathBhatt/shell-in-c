@@ -230,16 +230,16 @@ int main(int argc, char *argv[])
       {
         continue;
       }
-
+      else if (strcmp(arg, "~") == 0)
+      {
+        arg = getenv("HOME");
+      }
+      
       if (chdir(arg) != 0)
       {
         printf("cd: %s: No such file or directory\n", arg);
       }
 
-      else if (strcmp(arg, "~") == 0)
-      {
-        arg = getenv("HOME");
-      }
     }
 
     // ==========================================
