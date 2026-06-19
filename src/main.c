@@ -1,3 +1,5 @@
+#include <sys/types.h>
+#include <sys/wait.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -88,6 +90,20 @@ int parse_command(char *command, char *args[])
   return count;
 }
 
+void run_external(char *args[])
+{
+  pid_t pid = fork();
+
+  if (pid == 0)
+  {
+    execvp(args[0], args);
+
+    printf("%s: command not found\n", args[0]);
+    exit(1);
+  }
+
+  wait(NULL);
+}
 
 int main(int argc, char *argv[])
 {
@@ -195,7 +211,6 @@ int main(int argc, char *argv[])
       {
         perror("getcwd");
       }
-      
     }
 
     // ==========================================
@@ -204,7 +219,7 @@ int main(int argc, char *argv[])
     // ==========================================
     else
     {
-      printf("%s: command not found\n", builtin);
+      run_external(args);
     }
   }
 
