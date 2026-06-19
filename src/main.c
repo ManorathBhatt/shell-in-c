@@ -228,7 +228,7 @@ int main(int argc, char *argv[])
     {
       if (arg == NULL)
       {
-        return;
+        continue;
       }
 
       if (chdir(arg) != 0)
