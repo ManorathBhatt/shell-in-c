@@ -2,49 +2,147 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-#include <sys/types.h>
-#include <sys/wait.h>
+
+// ==================================================
+// REFACTOR #1
+// Function to check if a command is a shell builtin
+// ==================================================
+int is_builtin(char *cmd)
+{
+  return !strcmp(cmd, "exit") ||
+         !strcmp(cmd, "echo") ||
+         !strcmp(cmd, "type") ||
+         !strcmp(cmd, "pwd");
+}
+
+// ==================================================
+// REFACTOR #2
+// Function to search for an executable in PATH
+// Returns full path if found, otherwise NULL
+// ==================================================
+char *find_in_path(char *command)
+{
+  static char fullpath[4096];
+
+  char *path_env = getenv("PATH");
+
+  if (path_env == NULL)
+    return NULL;
+
+  char path_copy[4096];
+  strcpy(path_copy, path_env);
+
+  char *dir = strtok(path_copy, ":");
+
+  while (dir != NULL)
+  {
+    snprintf(
+        fullpath,
+        sizeof(fullpath),
+        "%s/%s",
+        dir,
+        command);
+
+    // Check if file exists and is executable
+    if (access(fullpath, X_OK) == 0)
+    {
+      return fullpath;
+    }
+
+    dir = strtok(NULL, ":");
+  }
+
+  return NULL;
+}
+
+// ==================================================
+// REFACTOR #3
+// Function to split command into arguments
+//
+// Example:
+// Input:
+//   "ls -l /tmp"
+//
+// Output:
+//   args[0] = "ls"
+//   args[1] = "-l"
+//   args[2] = "/tmp"
+//   args[3] = NULL
+//
+// Returns number of arguments
+// ==================================================
+int parse_command(char *command, char *args[])
+{
+  int count = 0;
+
+  char *token = strtok(command, " ");
+
+  while (token != NULL)
+  {
+    args[count++] = token;
+    token = strtok(NULL, " ");
+  }
+
+  args[count] = NULL;
+
+  return count;
+}
+
+char *getcwd(char *buf, size_t size)
+{
+  char cwd[4096];
+  if (getcwd(cwd, sizeof(cwd)))
+  {
+    printf("%s\n", cwd);
+  }
+}
 
 int main(int argc, char *argv[])
 {
-  // Flush after every printf
+  // Disable output buffering
   setbuf(stdout, NULL);
+
   while (1)
   {
-    /* code */
-
     printf("$ ");
 
     char command[1024];
-    fgets(command, sizeof(command), stdin);
 
-    command[strcspn(command, "\r\n")] = '\0';
-
-    char *args[100];
-    int count = 0;
-
-    char *token = strtok(command, " ");
-
-    while (token != NULL)
+    if (fgets(command, sizeof(command), stdin) == NULL)
     {
-      args[count++] = token;
-      token = strtok(NULL, " ");
+      break;
     }
 
-    args[count] = NULL;
+    // Remove newline character
+    command[strcspn(command, "\r\n")] = '\0';
 
-    char *builtin = args[0];
-    char *arg = args[1];
+    // ==========================================
+    // REFACTOR #4
+    // Parse command into args[]
+    // ==========================================
+    char *args[100];
 
-    if (builtin == NULL)
+    int arg_count = parse_command(command, args);
+
+    if (arg_count == 0)
     {
       continue;
     }
 
+    char *builtin = args[0];
+    char *arg = args[1];
+
+    // ==========================================
+    // exit
+    // ==========================================
     if (strcmp(builtin, "exit") == 0)
     {
       break;
     }
+
+    // ==========================================
+    // echo
+    // ==========================================
     else if (strcmp(builtin, "echo") == 0)
     {
       for (int i = 1; args[i] != NULL; i++)
@@ -52,77 +150,66 @@ int main(int argc, char *argv[])
         printf("%s", args[i]);
 
         if (args[i + 1] != NULL)
+        {
           printf(" ");
+        }
       }
 
       printf("\n");
     }
+
+    // ==========================================
+    // type
+    // ==========================================
     else if (strcmp(builtin, "type") == 0)
     {
-      if (arg &&
-          (!strcmp(arg, "exit") ||
-           !strcmp(arg, "echo") ||
-           !strcmp(arg, "type")))
+      if (arg == NULL)
+      {
+        continue;
+      }
+
+      // Check builtins first
+      if (is_builtin(arg))
       {
         printf("%s is a shell builtin\n", arg);
       }
       else
       {
-        char *path_env = getenv("PATH");
+        // Search PATH
+        char *result = find_in_path(arg);
 
-        if (path_env != NULL)
+        if (result != NULL)
         {
-          char path_copy[4096];
-          strcpy(path_copy, path_env);
-
-          char *dir = strtok(path_copy, ":");
-          int found = 0;
-
-          while (dir != NULL)
-          {
-            char fullpath[4096];
-
-            snprintf(fullpath, sizeof(fullpath), "%s/%s", dir, arg);
-
-            if (access(fullpath, X_OK) == 0)
-            {
-              printf("%s is %s\n", arg, fullpath);
-              found = 1;
-              break;
-            }
-
-            dir = strtok(NULL, ":");
-          }
-
-          if (!found)
-          {
-            printf("%s: not found\n", arg);
-          }
+          printf("%s is %s\n", arg, result);
         }
-
         else
         {
           printf("%s: not found\n", arg);
         }
       }
     }
-    else
+    // ==========================================
+    // pwd
+    // ==========================================
+    else if (strcmp(builtin, "pwd") == 0)
     {
-      pid_t pid = fork();
+      char cwd[4096];
 
-      if (pid == 0)
+      if (getcwd(cwd, sizeof(cwd)) != NULL)
       {
-        execvp(args[0], args);
-
-        printf("%s: command not found\n", args[0]);
-        exit(1);
-      }
-      else
-      {
-        wait(NULL);
+        printf("%s\n", cwd);
       }
     }
-    // Check if the command matches any of the builtins
+
+    // ==========================================
+    // Any other command
+    // (External execution will go here later)
+    // ==========================================
+    else
+    {
+      printf("%s: command not found\n", builtin);
+    }
   }
+
   return 0;
 }
