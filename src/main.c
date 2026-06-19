@@ -77,42 +77,6 @@ char *find_in_path(char *command)
 int parse_command(char *command, char *args[])
 {
   int count = 0;
-
-  char *token = strtok(command, " ");
-
-  while (token != NULL)
-  {
-    args[count++] = token;
-    token = strtok(NULL, " ");
-  }
-
-  args[count] = NULL;
-
-  return count;
-}
-// ==================================================
-// REFACTOR #5
-// Executes a non-builtin command and waits for
-// the child process to complete.
-// ==================================================
-void run_external(char *args[])
-{
-  pid_t pid = fork();
-
-  if (pid == 0)
-  {
-    execvp(args[0], args);
-
-    printf("%s: command not found\n", args[0]);
-    exit(1);
-  }
-
-  wait(NULL);
-}
-
-int parse_command(char *command, char *args[])
-{
-  int count = 0;
   char *p = command;
 
   while (*p)
@@ -159,6 +123,27 @@ int parse_command(char *command, char *args[])
   args[count]==NULL;
   return count;
 }
+// ==================================================
+// REFACTOR #5
+// Executes a non-builtin command and waits for
+// the child process to complete.
+// ==================================================
+void run_external(char *args[])
+{
+  pid_t pid = fork();
+
+  if (pid == 0)
+  {
+    execvp(args[0], args);
+
+    printf("%s: command not found\n", args[0]);
+    exit(1);
+  }
+
+  wait(NULL);
+}
+
+
 
 int main(int argc, char *argv[])
 {
