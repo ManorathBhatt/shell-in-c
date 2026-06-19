@@ -88,14 +88,6 @@ int parse_command(char *command, char *args[])
   return count;
 }
 
-char *getcwd(char *buf, size_t size)
-{
-  char cwd[4096];
-  if (getcwd(cwd, sizeof(cwd)))
-  {
-    printf("%s\n", cwd);
-  }
-}
 
 int main(int argc, char *argv[])
 {
