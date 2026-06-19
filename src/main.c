@@ -117,7 +117,7 @@ int parse_command(char *command, char *args[])
 
   while (*p)
   {
-    if (*p == '')
+    if (*p == ' ')
     {
       p++;
     }
@@ -127,12 +127,12 @@ int parse_command(char *command, char *args[])
       break;
     }
 
-    if (*p == "")
+    if (*p == '"')
     {
       p++;
       args[count++] = p;
 
-      while (*p && *p != "")
+      while (*p && *p != '"')
       {
         p++;
         if (*p == '"')
