@@ -236,7 +236,7 @@ int main(int argc, char *argv[])
         printf("cd: %s: No such file or directory\n", arg);
       }
 
-      if (strcmp(arg, "~") == 0)
+      else if (strcmp(arg, "~") == 0)
       {
         arg = getenv("HOME");
       }
