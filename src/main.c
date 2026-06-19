@@ -199,6 +199,11 @@ int main(int argc, char *argv[])
       {
         printf("%s\n", cwd);
       }
+      else
+      {
+        perror("getcwd");
+      }
+      
     }
 
     // ==========================================
