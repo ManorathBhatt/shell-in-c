@@ -110,8 +110,54 @@ void run_external(char *args[])
   wait(NULL);
 }
 
-int handle_cd(const char *path)
+int parse_command(char *command, char *args[])
 {
+  int count = 0;
+  char *p = command;
+
+  while (*p)
+  {
+    if (*p == '')
+    {
+      p++;
+    }
+
+    if (*p == '\0')
+    {
+      break;
+    }
+
+    if (*p == "")
+    {
+      p++;
+      args[count++] = p;
+
+      while (*p && *p != "")
+      {
+        p++;
+        if (*p == '"')
+        {
+          *p = '\0';
+          p++;
+        }
+      }
+    }
+    else
+    {
+      args[count++] = p;
+
+      while (*p && *p != ' ')
+        p++;
+
+      if (*p)
+      {
+        *p = '\0';
+        p++;
+      }
+    }
+  }
+  args[count]==NULL;
+  return count;
 }
 
 int main(int argc, char *argv[])
@@ -234,12 +280,11 @@ int main(int argc, char *argv[])
       {
         arg = getenv("HOME");
       }
-      
+
       if (chdir(arg) != 0)
       {
         printf("cd: %s: No such file or directory\n", arg);
       }
-
     }
 
     // ==========================================
