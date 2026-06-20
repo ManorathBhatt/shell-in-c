@@ -76,58 +76,76 @@ char *find_in_path(char *command)
 // ==================================================
 int parse_command(char *command, char *args[])
 {
-  int count = 0;
-  char *p = command;
+    static char storage[100][1024];
 
-  while (*p)
-  {
-    while (*p == ' ')
+    int count = 0;
+    int pos = 0;
+
+    enum
     {
-      p++;
+        NORMAL,
+        SINGLE_QUOTE,
+        DOUBLE_QUOTE
+    } state = NORMAL;
+
+    for (int i = 0;; i++)
+    {
+        char c = command[i];
+
+        if (state == NORMAL)
+        {
+            if (c == '\'')
+            {
+                state = SINGLE_QUOTE;
+            }
+            else if (c == '"')
+            {
+                state = DOUBLE_QUOTE;
+            }
+            else if (c == ' ' || c == '\0')
+            {
+                if (pos > 0)
+                {
+                    storage[count][pos] = '\0';
+                    args[count] = storage[count];
+                    count++;
+                    pos = 0;
+                }
+
+                if (c == '\0')
+                    break;
+            }
+            else
+            {
+                storage[count][pos++] = c;
+            }
+        }
+        else if (state == SINGLE_QUOTE)
+        {
+            if (c == '\'')
+            {
+                state = NORMAL;
+            }
+            else
+            {
+                storage[count][pos++] = c;
+            }
+        }
+        else if (state == DOUBLE_QUOTE)
+        {
+            if (c == '"')
+            {
+                state = NORMAL;
+            }
+            else
+            {
+                storage[count][pos++] = c;
+            }
+        }
     }
 
-    if (*p == '\0')
-    {
-      break;
-    }
-
-    if (*p == '"' || *p == '\'')
-    {
-      char quote = *p; // Remember whether it was ' or "
-
-      p++; // Skip opening quote
-
-      args[count++] = p;
-
-      // Move until matching closing quote
-      while (*p && *p != quote)
-      {
-        p++;
-      }
-
-      // Replace closing quote with string terminator
-      if (*p == quote)
-      {
-        *p = '\0';
-        p++;
-      }
-    }
-    else
-    {
-      args[count++] = p;
-
-      while (*p && *p != ' ')
-        p++;
-
-      if (*p)
-      {
-        *p = '\0';
-        p++;
-      }
-    }
-  }
-  args[count] = NULL;
-  return count;
+    args[count] = NULL;
+    return count;
 }
 // ==================================================
 // REFACTOR #5
