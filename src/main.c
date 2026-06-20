@@ -76,76 +76,98 @@ char *find_in_path(char *command)
 // ==================================================
 int parse_command(char *command, char *args[])
 {
-    static char storage[100][1024];
+  static char storage[100][1024];
 
-    int count = 0;
-    int pos = 0;
+  int count = 0;
+  int pos = 0;
 
-    enum
+  enum
+  {
+    NORMAL,
+    SINGLE_QUOTE,
+    DOUBLE_QUOTE
+  } state = NORMAL;
+
+  for (int i = 0;; i++)
+  {
+    char c = command[i];
+
+    if (state == NORMAL)
     {
-        NORMAL,
-        SINGLE_QUOTE,
-        DOUBLE_QUOTE
-    } state = NORMAL;
+      if (c == '\\')
+      {
+        // Take next character literally
+        i++;
 
-    for (int i = 0;; i++)
-    {
-        char c = command[i];
+        if (command[i] != '\0')
+        {
+          storage[count][pos++] = command[i];
+        }
+      }
+      else if (c == '\'')
+      {
+        state = SINGLE_QUOTE;
+      }
+      else if (c == '"')
+      {
+        state = DOUBLE_QUOTE;
+      }
+      else if (c == ' ' || c == '\0')
+      {
+        if (pos > 0)
+        {
+          storage[count][pos] = '\0';
+          args[count] = storage[count];
+          count++;
+          pos = 0;
+        }
 
-        if (state == NORMAL)
-        {
-            if (c == '\'')
-            {
-                state = SINGLE_QUOTE;
-            }
-            else if (c == '"')
-            {
-                state = DOUBLE_QUOTE;
-            }
-            else if (c == ' ' || c == '\0')
-            {
-                if (pos > 0)
-                {
-                    storage[count][pos] = '\0';
-                    args[count] = storage[count];
-                    count++;
-                    pos = 0;
-                }
-
-                if (c == '\0')
-                    break;
-            }
-            else
-            {
-                storage[count][pos++] = c;
-            }
-        }
-        else if (state == SINGLE_QUOTE)
-        {
-            if (c == '\'')
-            {
-                state = NORMAL;
-            }
-            else
-            {
-                storage[count][pos++] = c;
-            }
-        }
-        else if (state == DOUBLE_QUOTE)
-        {
-            if (c == '"')
-            {
-                state = NORMAL;
-            }
-            else
-            {
-                storage[count][pos++] = c;
-            }
-        }
+        if (c == '\0')
+          break;
+      }
+      else
+      {
+        storage[count][pos++] = c;
+      }
     }
 
-    args[count] = NULL;
-    return count;
+    else if (state == SINGLE_QUOTE)
+    {
+      if (c == '\'')
+      {
+        state = NORMAL;
+      }
+      else
+      {
+        // Inside single quotes, backslash is literal
+        storage[count][pos++] = c;
+      }
+    }
+
+    else if (state == DOUBLE_QUOTE)
+    {
+      if (c == '\\')
+      {
+        i++;
+
+        if (command[i] != '\0')
+        {
+          storage[count][pos++] = command[i];
+        }
+      }
+      else if (c == '"')
+      {
+        state = NORMAL;
+      }
+      else
+      {
+        storage[count][pos++] = c;
+      }
+    }
+  }
+
+  args[count] = NULL;
+  return count;
 }
 // ==================================================
 // REFACTOR #5
