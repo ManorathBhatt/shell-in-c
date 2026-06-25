@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <fcntl.h>
 
 // ==================================================
 // REFACTOR #1
@@ -174,12 +175,24 @@ int parse_command(char *command, char *args[])
 // Executes a non-builtin command and waits for
 // the child process to complete.
 // ==================================================
-void run_external(char *args[])
+void run_external(char *args[], char *redirect_file)
 {
   pid_t pid = fork();
 
   if (pid == 0)
   {
+    if (redirect_file != NULL)
+    {
+      int fd = open(
+          redirect_file,
+          O_WRONLY | O_CREAT | O_TRUNC,
+          0644);
+
+      dup2(fd, STDOUT_FILENO);
+
+      close(fd);
+    }
+
     execvp(args[0], args);
 
     printf("%s: command not found\n", args[0]);
@@ -216,6 +229,22 @@ int main(int argc, char *argv[])
 
     int arg_count = parse_command(command, args);
 
+    char *redirect_file = NULL;
+
+    for (int i = 0; args[i] != NULL; i++)
+    {
+      if (!strcmp(args[i], ">") ||
+          !strcmp(args[i], "1>"))
+      {
+        redirect_file = args[i + 1];
+
+        // Remove > and filename from args
+        args[i] = NULL;
+
+        break;
+      }
+    }
+
     if (arg_count == 0)
     {
       continue;
@@ -237,17 +266,29 @@ int main(int argc, char *argv[])
     // ==========================================
     else if (strcmp(builtin, "echo") == 0)
     {
+      FILE *out = stdout;
+
+      if (redirect_file != NULL)
+      {
+        out = fopen(redirect_file, "w");
+      }
+
       for (int i = 1; args[i] != NULL; i++)
       {
-        printf("%s", args[i]);
+        fprintf(out, "%s", args[i]);
 
         if (args[i + 1] != NULL)
         {
-          printf(" ");
+          fprintf(out, " ");
         }
       }
 
-      printf("\n");
+      fprintf(out, "\n");
+
+      if (out != stdout)
+      {
+        fclose(out);
+      }
     }
 
     // ==========================================
@@ -322,7 +363,7 @@ int main(int argc, char *argv[])
     // ==========================================
     else
     {
-      run_external(args);
+      run_external(args, redirect_file);
     }
   }
 
