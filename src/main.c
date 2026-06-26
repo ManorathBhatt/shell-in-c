@@ -175,13 +175,13 @@ int parse_command(char *command, char *args[])
 // Executes a non-builtin command and waits for
 // the child process to complete.
 // ==================================================
-void run_external(char *args[], char *redirect_file)
+void run_external(char *args[], char *stdout_file, char *stderr_file)
 {
   pid_t pid = fork();
 
   if (pid == 0)
   {
-    if (redirect_file != NULL)
+    if (stdout_file != NULL)
     {
       int fd = open(
           redirect_file,
@@ -189,6 +189,18 @@ void run_external(char *args[], char *redirect_file)
           0644);
 
       dup2(fd, STDOUT_FILENO);
+
+      close(fd);
+    }
+
+    if (stderr_file != NULL)
+    {
+      int fd = open(
+          redirect_file,
+          O_WRONLY | O_CREAT | O_TRUNC,
+          0644);
+
+      dup2(fd, STDERR_FILENO);
 
       close(fd);
     }
@@ -229,18 +241,26 @@ int main(int argc, char *argv[])
 
     int arg_count = parse_command(command, args);
 
-    char *redirect_file = NULL;
+    char *stdout_file = NULL;
+    char *stderr_file = NULL;
 
     for (int i = 0; args[i] != NULL; i++)
     {
       if (!strcmp(args[i], ">") ||
           !strcmp(args[i], "1>"))
       {
-        redirect_file = args[i + 1];
+        stdout_file = args[i + 1];
 
         // Remove > and filename from args
         args[i] = NULL;
 
+        break;
+      }
+
+      if (!strcmp(args[i], "2>"))
+      {
+        stderr_file = args[i + 1];
+        args[i] = NULL;
         break;
       }
     }
@@ -268,9 +288,9 @@ int main(int argc, char *argv[])
     {
       FILE *out = stdout;
 
-      if (redirect_file != NULL)
+      if (stdout_file != NULL)
       {
-        out = fopen(redirect_file, "w");
+        out = fopen(stdout_file, "w");
       }
 
       for (int i = 1; args[i] != NULL; i++)
@@ -353,7 +373,7 @@ int main(int argc, char *argv[])
 
       if (chdir(arg) != 0)
       {
-        printf("cd: %s: No such file or directory\n", arg);
+        fprintf(stderr, "cd: %s: No such file or directory\n", arg);
       }
     }
 
@@ -363,7 +383,7 @@ int main(int argc, char *argv[])
     // ==========================================
     else
     {
-      run_external(args, redirect_file);
+      run_external(args, stdout_file, stderr_file);
     }
   }
 
