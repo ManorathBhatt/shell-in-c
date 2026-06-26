@@ -292,6 +292,14 @@ int main(int argc, char *argv[])
       {
         out = fopen(stdout_file, "w");
       }
+      if (stderr_file != NULL)
+      {
+        FILE *err = fopen(stderr_file, "w");
+        if (err != NULL)
+        {
+          fclose(err);
+        }
+      }
 
       for (int i = 1; args[i] != NULL; i++)
       {
