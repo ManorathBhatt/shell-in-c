@@ -184,7 +184,7 @@ void run_external(char *args[], char *stdout_file, char *stderr_file)
     if (stdout_file != NULL)
     {
       int fd = open(
-          redirect_file,
+          stdout_file,
           O_WRONLY | O_CREAT | O_TRUNC,
           0644);
 
@@ -196,7 +196,7 @@ void run_external(char *args[], char *stdout_file, char *stderr_file)
     if (stderr_file != NULL)
     {
       int fd = open(
-          redirect_file,
+          stderr_file,
           O_WRONLY | O_CREAT | O_TRUNC,
           0644);
 
