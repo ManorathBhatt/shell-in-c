@@ -185,7 +185,7 @@ void run_external(char *args[], char *stdout_file, char *stderr_file)
     {
       int fd = open(
           stdout_file,
-          O_WRONLY | O_CREAT | O_TRUNC,
+          O_WRONLY | O_CREAT | O_APPEND,
           0644);
 
       dup2(fd, STDOUT_FILENO);
@@ -244,13 +244,15 @@ int main(int argc, char *argv[])
     char *stdout_file = NULL;
     char *stderr_file = NULL;
 
+    int append_stdout = 0;
+
     for (int i = 0; args[i] != NULL; i++)
     {
       if (!strcmp(args[i], ">") ||
           !strcmp(args[i], "1>"))
       {
         stdout_file = args[i + 1];
-
+        append_stdout = 0;
         // Remove > and filename from args
         args[i] = NULL;
 
@@ -260,6 +262,7 @@ int main(int argc, char *argv[])
       if (!strcmp(args[i], "2>"))
       {
         stderr_file = args[i + 1];
+        append_stdout = 1;
         args[i] = NULL;
         break;
       }
@@ -290,7 +293,14 @@ int main(int argc, char *argv[])
 
       if (stdout_file != NULL)
       {
-        out = fopen(stdout_file, "w");
+        if (append_stdout)
+        {
+          out = fopen(stdout_file, "a");
+        }
+        else
+        {
+          out = fopen(stdout_file, "w");
+        }
       }
       if (stderr_file != NULL)
       {
