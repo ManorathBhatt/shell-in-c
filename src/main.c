@@ -175,7 +175,7 @@ int parse_command(char *command, char *args[])
 // Executes a non-builtin command and waits for
 // the child process to complete.
 // ==================================================
-void run_external(char *args[], char *stdout_file, char *stderr_file, int append_stdout)
+void run_external(char *args[], char *stdout_file, char *stderr_file, int append_stdout, int append_stderr)
 {
   pid_t pid = fork();
 
@@ -208,13 +208,26 @@ void run_external(char *args[], char *stdout_file, char *stderr_file, int append
 
     if (stderr_file != NULL)
     {
-      int fd = open(
-          stderr_file,
-          O_WRONLY | O_CREAT | O_TRUNC,
-          0644);
+      int flags = O_WRONLY | O_CREAT;
+
+      if (append_stderr)
+      {
+        flags |= O_APPEND;
+      }
+      else
+      {
+        flags |= O_TRUNC;
+      }
+
+      int fd = open(stderr_file, flags, 0644);
+
+      if (fd == -1)
+      {
+        perror("open");
+        exit(1);
+      }
 
       dup2(fd, STDERR_FILENO);
-
       close(fd);
     }
 
@@ -258,6 +271,7 @@ int main(int argc, char *argv[])
     char *stderr_file = NULL;
 
     int append_stdout = 0;
+    int append_stderr = 0;
 
     for (int i = 0; args[i] != NULL; i++)
     {
@@ -284,6 +298,14 @@ int main(int argc, char *argv[])
       if (!strcmp(args[i], "2>"))
       {
         stderr_file = args[i + 1];
+        args[i] = NULL;
+        break;
+      }
+
+      if (!strcmp(args[i], "2>>"))
+      {
+        stderr_file = args[i + 1];
+        append_stderr = 1;
         args[i] = NULL;
         break;
       }
@@ -325,10 +347,21 @@ int main(int argc, char *argv[])
       }
       if (stderr_file != NULL)
       {
-        FILE *err = fopen(stderr_file, "w");
-        if (err != NULL)
+        if (append_stderr)
         {
-          fclose(err);
+          FILE *err = fopen(stderr_file, "a");
+          if (err != NULL)
+          {
+            fclose(err);
+          }
+        }
+        else
+        {
+          FILE *err = fopen(stderr_file, "w");
+          if (err != NULL)
+          {
+            fclose(err);
+          }
         }
       }
 
@@ -422,7 +455,7 @@ int main(int argc, char *argv[])
     // ==========================================
     else
     {
-      run_external(args, stdout_file, stderr_file, append_stdout);
+      run_external(args, stdout_file, stderr_file, append_stdout , append_stderr);
     }
   }
 
