@@ -413,7 +413,7 @@ int main(int argc, char *argv[])
     // ==========================================
     else
     {
-      run_external(args, stdout_file, stderr_file);
+      run_external(args, stdout_file, stderr_file, append_stdout);
     }
   }
 
