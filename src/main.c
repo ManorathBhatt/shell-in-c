@@ -195,6 +195,15 @@ void run_external(char *args[], char *stdout_file, char *stderr_file, int append
       }
 
       int fd = open(stdout_file, flags, 0644);
+
+      if (fd == -1)
+      {
+        perror("open");
+        exit(1);
+      }
+
+      dup2(fd, STDOUT_FILENO);
+      close(fd);
     }
 
     if (stderr_file != NULL)
