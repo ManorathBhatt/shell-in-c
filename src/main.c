@@ -175,7 +175,7 @@ int parse_command(char *command, char *args[])
 // Executes a non-builtin command and waits for
 // the child process to complete.
 // ==================================================
-void run_external(char *args[], char *stdout_file, char *stderr_file)
+void run_external(char *args[], char *stdout_file, char *stderr_file, int append_stdout)
 {
   pid_t pid = fork();
 
@@ -183,14 +183,18 @@ void run_external(char *args[], char *stdout_file, char *stderr_file)
   {
     if (stdout_file != NULL)
     {
-      int fd = open(
-          stdout_file,
-          O_WRONLY | O_CREAT | O_APPEND,
-          0644);
+      int flags = O_WRONLY | O_CREAT;
 
-      dup2(fd, STDOUT_FILENO);
+      if (append_stdout)
+      {
+        flags |= O_APPEND;
+      }
+      else
+      {
+        flags |= O_TRUNC;
+      }
 
-      close(fd);
+      int fd = open(stdout_file, flags, 0644);
     }
 
     if (stderr_file != NULL)
@@ -259,10 +263,18 @@ int main(int argc, char *argv[])
         break;
       }
 
+      if (!strcmp(args[i], ">>") ||
+          !strcmp(args[i], "1>>"))
+      {
+        stdout_file = args[i + 1];
+        append_stdout = 1;
+        args[i] = NULL;
+        break;
+      }
+
       if (!strcmp(args[i], "2>"))
       {
         stderr_file = args[i + 1];
-        append_stdout = 1;
         args[i] = NULL;
         break;
       }
