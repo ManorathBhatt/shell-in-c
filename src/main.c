@@ -5,6 +5,14 @@
 #include <string.h>
 #include <unistd.h>
 #include <fcntl.h>
+#include <readline/readline.h>
+#include <readline/history.h>
+
+char *builtins[] =
+    {
+        "echo",
+        "exit",
+        NULL};
 
 // ==================================================
 // REFACTOR #1
@@ -240,10 +248,44 @@ void run_external(char *args[], char *stdout_file, char *stderr_file, int append
   wait(NULL);
 }
 
+char *builtin_generator(const char *text, int state)
+{
+  static int index;
+  static int len;
+
+  if (state == 0)
+  {
+    index = 0;
+    len = strlen(text);
+  }
+
+  while (builtins[index] != NULL)
+  {
+    char *name = builtins[index++];
+
+    if (strncmp(name, text, len) == 0)
+    {
+      return strdup(name);
+    }
+  }
+
+  return NULL;
+}
+
+char **my_completion(const char *text,
+                     int start,
+                     int end)
+{
+  return rl_completion_matches(text,
+                               builtin_generator);
+}
+
 int main(int argc, char *argv[])
 {
   // Disable output buffering
   setbuf(stdout, NULL);
+
+  rl_attempted_completion_function = my_completion;
 
   while (1)
   {
@@ -251,7 +293,7 @@ int main(int argc, char *argv[])
 
     char command[1024];
 
-    if (fgets(command, sizeof(command), stdin) == NULL)
+    if (char *command = readline("$ ") == NULL)
     {
       break;
     }
@@ -455,7 +497,7 @@ int main(int argc, char *argv[])
     // ==========================================
     else
     {
-      run_external(args, stdout_file, stderr_file, append_stdout , append_stderr);
+      run_external(args, stdout_file, stderr_file, append_stdout, append_stderr);
     }
   }
 
