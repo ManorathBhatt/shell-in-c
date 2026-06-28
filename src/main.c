@@ -13,6 +13,9 @@ char *builtins[] =
     {
         "echo",
         "exit",
+        "type",
+        "pwd",
+        "cd",
         NULL};
 
 // ==================================================
@@ -253,11 +256,35 @@ char *builtin_generator(const char *text, int state)
 {
   static int index;
   static int len;
+  static char path_copy[4096];
+  static char *dir;
+  static char *next_dir;
+  static DIR *directory;
 
   if (state == 0)
   {
     index = 0;
     len = strlen(text);
+
+    if (directory != NULL)
+    {
+      closedir(directory);
+      directory = NULL;
+    }
+
+    char *path_env = getenv("PATH");
+    if (path_env != NULL)
+    {
+      strncpy(path_copy, path_env, sizeof(path_copy) - 1);
+      path_copy[sizeof(path_copy) - 1] = '\0';
+      dir = NULL;
+      next_dir = path_copy;
+    }
+    else
+    {
+      dir = NULL;
+      next_dir = NULL;
+    }
   }
 
   while (builtins[index] != NULL)
@@ -269,58 +296,75 @@ char *builtin_generator(const char *text, int state)
       return strdup(name);
     }
   }
-  char *path_env = getenv("PATH");
 
-  if (path_env != NULL)
+  while (dir != NULL || next_dir != NULL)
   {
-    char path_copy[4096];
-    strcpy(path_copy, path_env);
-
-    char *dir = strtok(path_copy, ":");
-
     char fullpath[4096];
     struct dirent *entry;
 
-    while (dir != NULL)
+    if (directory == NULL && dir == NULL)
     {
-      DIR *d = opendir(dir);
+      dir = next_dir;
 
-      if (d != NULL)
+      char *separator = strchr(next_dir, ':');
+      if (separator != NULL)
       {
-        while ((entry = readdir(d)) != NULL)
-        {
-          if (strncmp(entry->d_name, text, len) == 0)
-          {
-            snprintf(fullpath,
-                     sizeof(fullpath),
-                     "%s/%s",
-                     dir,
-                     entry->d_name);
+        *separator = '\0';
+        next_dir = separator + 1;
+      }
+      else
+      {
+        next_dir = NULL;
+      }
+    }
 
-            if (access(fullpath, X_OK) == 0)
-            {
-              closedir(d);
-              return strdup(entry->d_name);
-            }
-          }
+    if (directory == NULL && dir != NULL)
+    {
+      directory = opendir(dir);
+    }
+
+    if (directory != NULL)
+    {
+      while ((entry = readdir(directory)) != NULL)
+      {
+        if (strncmp(entry->d_name, text, len) != 0)
+        {
+          continue;
         }
 
-        closedir(d);
+        snprintf(fullpath,
+                 sizeof(fullpath),
+                 "%s/%s",
+                 dir,
+                 entry->d_name);
+
+        if (access(fullpath, X_OK) == 0)
+        {
+          return strdup(entry->d_name);
+        }
       }
 
-      dir = strtok(NULL, ":");
+      closedir(directory);
+      directory = NULL;
     }
+
+    dir = NULL;
   }
 
   return NULL;
 }
 
-char **my_completion(const char *text,
-                     int start,
-                     int end)
+char **my_completion(const char *text, int start, int end)
 {
-  return rl_completion_matches(text,
-                               builtin_generator);
+  (void)end;
+
+  if (start == 0)
+  {
+    return rl_completion_matches(text, builtin_generator);
+  }
+
+  rl_attempted_completion_over = 1;
+  return NULL;
 }
 
 int main(int argc, char *argv[])
