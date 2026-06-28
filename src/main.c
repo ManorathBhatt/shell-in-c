@@ -557,3 +557,4 @@ char *builtin_generator(const char *text, int state)
 
     return 0;
   }
+}
