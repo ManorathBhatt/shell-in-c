@@ -289,17 +289,12 @@ int main(int argc, char *argv[])
 
   while (1)
   {
-    printf("$ ");
 
-    char command[1024];
-
-    if (char *command = readline("$ ") == NULL)
+    char *command = readline("$ ");
+    if (command == NULL)
     {
       break;
     }
-
-    // Remove newline character
-    command[strcspn(command, "\r\n")] = '\0';
 
     // ==========================================
     // REFACTOR #4
@@ -499,6 +494,8 @@ int main(int argc, char *argv[])
     {
       run_external(args, stdout_file, stderr_file, append_stdout, append_stderr);
     }
+
+    free(command);
   }
 
   return 0;
