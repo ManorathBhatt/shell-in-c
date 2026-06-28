@@ -7,6 +7,7 @@
 #include <fcntl.h>
 #include <readline/readline.h>
 #include <readline/history.h>
+#include <dirent.h>
 
 char *builtins[] =
     {
@@ -269,6 +270,35 @@ char *builtin_generator(const char *text, int state)
     }
   }
 
+  char *path_env = getenv("PATH");
+
+  char path_copy[4096];
+  strcpy(path_copy, path_env);
+
+  char *dir = strtok(path_copy, ":");
+
+  DIR *d = opendir(dir);
+
+  while ((entry = readdir(d)) != NULL)
+  {
+    // Does filename start with the typed text?
+    if (strncmp(entry->d_name, text, strlen(text)) == 0)
+    {
+      snprintf(fullpath,
+               sizeof(fullpath),
+               "%s/%s",
+               dir,
+               entry->d_name);
+
+      if (access(fullpath, X_OK) == 0)
+      {
+        return strdup(entry->d_name);
+      }
+    }
+  }
+
+  closedir(d);
+
   return NULL;
 }
 
@@ -294,6 +324,11 @@ int main(int argc, char *argv[])
     if (command == NULL)
     {
       break;
+    }
+
+    if (*command)
+    {
+      add_history(command);
     }
 
     // ==========================================
