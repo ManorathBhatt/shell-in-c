@@ -269,7 +269,6 @@ char *builtin_generator(const char *text, int state)
       return strdup(name);
     }
   }
-
   char *path_env = getenv("PATH");
 
   char path_copy[4096];
@@ -277,261 +276,284 @@ char *builtin_generator(const char *text, int state)
 
   char *dir = strtok(path_copy, ":");
 
-  DIR *d = opendir(dir);
+  char fullpath[4096];  // <-- Declare this
+  struct dirent *entry; // <-- Declare this
 
-  while ((entry = readdir(d)) != NULL)
+  while (dir != NULL)
   {
-    // Does filename start with the typed text?
-    if (strncmp(entry->d_name, text, strlen(text)) == 0)
-    {
-      snprintf(fullpath,
-               sizeof(fullpath),
-               "%s/%s",
-               dir,
-               entry->d_name);
+    DIR *d = opendir(dir);
 
-      if (access(fullpath, X_OK) == 0)
+    if (d != NULL)
+    {
+      while ((entry = readdir(d)) != NULL)
       {
-        return strdup(entry->d_name);
+        if (strncmp(entry->d_name, text, strlen(text)) == 0)
+        {
+          snprintf(fullpath,
+                   sizeof(fullpath),
+                   "%s/%s",
+                   dir,
+                   entry->d_name);
+
+          if (access(fullpath, X_OK) == 0)
+          {
+            return strdup(entry->d_name);
+          }
+        }
+
+        closedir(d);
+      }
+
+      dir = strtok(NULL, ":");
+    }
+    {
+      // Does filename start with the typed text?
+      if (strncmp(entry->d_name, text, strlen(text)) == 0)
+      {
+        snprintf(fullpath,
+                 sizeof(fullpath),
+                 "%s/%s",
+                 dir,
+                 entry->d_name);
+
+        if (access(fullpath, X_OK) == 0)
+        {
+          return strdup(entry->d_name);
+        }
       }
     }
   }
 
-  closedir(d);
-
-  return NULL;
-}
-
-char **my_completion(const char *text,
-                     int start,
-                     int end)
-{
-  return rl_completion_matches(text,
-                               builtin_generator);
-}
-
-int main(int argc, char *argv[])
-{
-  // Disable output buffering
-  setbuf(stdout, NULL);
-
-  rl_attempted_completion_function = my_completion;
-
-  while (1)
+  char **my_completion(const char *text,
+                       int start,
+                       int end)
   {
-
-    char *command = readline("$ ");
-    if (command == NULL)
-    {
-      break;
-    }
-
-    if (*command)
-    {
-      add_history(command);
-    }
-
-    // ==========================================
-    // REFACTOR #4
-    // Parse command into args[]
-    // ==========================================
-    char *args[100];
-
-    int arg_count = parse_command(command, args);
-
-    char *stdout_file = NULL;
-    char *stderr_file = NULL;
-
-    int append_stdout = 0;
-    int append_stderr = 0;
-
-    for (int i = 0; args[i] != NULL; i++)
-    {
-      if (!strcmp(args[i], ">") ||
-          !strcmp(args[i], "1>"))
-      {
-        stdout_file = args[i + 1];
-        append_stdout = 0;
-        // Remove > and filename from args
-        args[i] = NULL;
-
-        break;
-      }
-
-      if (!strcmp(args[i], ">>") ||
-          !strcmp(args[i], "1>>"))
-      {
-        stdout_file = args[i + 1];
-        append_stdout = 1;
-        args[i] = NULL;
-        break;
-      }
-
-      if (!strcmp(args[i], "2>"))
-      {
-        stderr_file = args[i + 1];
-        args[i] = NULL;
-        break;
-      }
-
-      if (!strcmp(args[i], "2>>"))
-      {
-        stderr_file = args[i + 1];
-        append_stderr = 1;
-        args[i] = NULL;
-        break;
-      }
-    }
-
-    if (arg_count == 0)
-    {
-      continue;
-    }
-
-    char *builtin = args[0];
-    char *arg = args[1];
-
-    // ==========================================
-    // exit
-    // ==========================================
-    if (strcmp(builtin, "exit") == 0)
-    {
-      break;
-    }
-
-    // ==========================================
-    // echo
-    // ==========================================
-    else if (strcmp(builtin, "echo") == 0)
-    {
-      FILE *out = stdout;
-
-      if (stdout_file != NULL)
-      {
-        if (append_stdout)
-        {
-          out = fopen(stdout_file, "a");
-        }
-        else
-        {
-          out = fopen(stdout_file, "w");
-        }
-      }
-      if (stderr_file != NULL)
-      {
-        if (append_stderr)
-        {
-          FILE *err = fopen(stderr_file, "a");
-          if (err != NULL)
-          {
-            fclose(err);
-          }
-        }
-        else
-        {
-          FILE *err = fopen(stderr_file, "w");
-          if (err != NULL)
-          {
-            fclose(err);
-          }
-        }
-      }
-
-      for (int i = 1; args[i] != NULL; i++)
-      {
-        fprintf(out, "%s", args[i]);
-
-        if (args[i + 1] != NULL)
-        {
-          fprintf(out, " ");
-        }
-      }
-
-      fprintf(out, "\n");
-
-      if (out != stdout)
-      {
-        fclose(out);
-      }
-    }
-
-    // ==========================================
-    // type
-    // ==========================================
-    else if (strcmp(builtin, "type") == 0)
-    {
-      if (arg == NULL)
-      {
-        continue;
-      }
-
-      // Check builtins first
-      if (is_builtin(arg))
-      {
-        printf("%s is a shell builtin\n", arg);
-      }
-      else
-      {
-        // Search PATH
-        char *result = find_in_path(arg);
-
-        if (result != NULL)
-        {
-          printf("%s is %s\n", arg, result);
-        }
-        else
-        {
-          printf("%s: not found\n", arg);
-        }
-      }
-    }
-    // ==========================================
-    // pwd
-    // ==========================================
-    else if (strcmp(builtin, "pwd") == 0)
-    {
-      char cwd[4096];
-
-      if (getcwd(cwd, sizeof(cwd)) != NULL)
-      {
-        printf("%s\n", cwd);
-      }
-      else
-      {
-        perror("getcwd");
-      }
-    }
-    // ==========================================
-    // cd
-    // ==========================================
-    else if (strcmp(builtin, "cd") == 0)
-    {
-      if (arg == NULL)
-      {
-        continue;
-      }
-      else if (strcmp(arg, "~") == 0)
-      {
-        arg = getenv("HOME");
-      }
-
-      if (chdir(arg) != 0)
-      {
-        fprintf(stderr, "cd: %s: No such file or directory\n", arg);
-      }
-    }
-
-    // ==========================================
-    // Any other command
-    // (External execution will go here later)
-    // ==========================================
-    else
-    {
-      run_external(args, stdout_file, stderr_file, append_stdout, append_stderr);
-    }
-
-    free(command);
+    return rl_completion_matches(text,
+                                 builtin_generator);
   }
 
-  return 0;
-}
+  int main(int argc, char *argv[])
+  {
+    // Disable output buffering
+    setbuf(stdout, NULL);
+
+    rl_attempted_completion_function = my_completion;
+
+    while (1)
+    {
+
+      char *command = readline("$ ");
+      if (command == NULL)
+      {
+        break;
+      }
+
+      if (*command)
+      {
+        add_history(command);
+      }
+
+      // ==========================================
+      // REFACTOR #4
+      // Parse command into args[]
+      // ==========================================
+      char *args[100];
+
+      int arg_count = parse_command(command, args);
+
+      char *stdout_file = NULL;
+      char *stderr_file = NULL;
+
+      int append_stdout = 0;
+      int append_stderr = 0;
+
+      for (int i = 0; args[i] != NULL; i++)
+      {
+        if (!strcmp(args[i], ">") ||
+            !strcmp(args[i], "1>"))
+        {
+          stdout_file = args[i + 1];
+          append_stdout = 0;
+          // Remove > and filename from args
+          args[i] = NULL;
+
+          break;
+        }
+
+        if (!strcmp(args[i], ">>") ||
+            !strcmp(args[i], "1>>"))
+        {
+          stdout_file = args[i + 1];
+          append_stdout = 1;
+          args[i] = NULL;
+          break;
+        }
+
+        if (!strcmp(args[i], "2>"))
+        {
+          stderr_file = args[i + 1];
+          args[i] = NULL;
+          break;
+        }
+
+        if (!strcmp(args[i], "2>>"))
+        {
+          stderr_file = args[i + 1];
+          append_stderr = 1;
+          args[i] = NULL;
+          break;
+        }
+      }
+
+      if (arg_count == 0)
+      {
+        continue;
+      }
+
+      char *builtin = args[0];
+      char *arg = args[1];
+
+      // ==========================================
+      // exit
+      // ==========================================
+      if (strcmp(builtin, "exit") == 0)
+      {
+        break;
+      }
+
+      // ==========================================
+      // echo
+      // ==========================================
+      else if (strcmp(builtin, "echo") == 0)
+      {
+        FILE *out = stdout;
+
+        if (stdout_file != NULL)
+        {
+          if (append_stdout)
+          {
+            out = fopen(stdout_file, "a");
+          }
+          else
+          {
+            out = fopen(stdout_file, "w");
+          }
+        }
+        if (stderr_file != NULL)
+        {
+          if (append_stderr)
+          {
+            FILE *err = fopen(stderr_file, "a");
+            if (err != NULL)
+            {
+              fclose(err);
+            }
+          }
+          else
+          {
+            FILE *err = fopen(stderr_file, "w");
+            if (err != NULL)
+            {
+              fclose(err);
+            }
+          }
+        }
+
+        for (int i = 1; args[i] != NULL; i++)
+        {
+          fprintf(out, "%s", args[i]);
+
+          if (args[i + 1] != NULL)
+          {
+            fprintf(out, " ");
+          }
+        }
+
+        fprintf(out, "\n");
+
+        if (out != stdout)
+        {
+          fclose(out);
+        }
+      }
+
+      // ==========================================
+      // type
+      // ==========================================
+      else if (strcmp(builtin, "type") == 0)
+      {
+        if (arg == NULL)
+        {
+          continue;
+        }
+
+        // Check builtins first
+        if (is_builtin(arg))
+        {
+          printf("%s is a shell builtin\n", arg);
+        }
+        else
+        {
+          // Search PATH
+          char *result = find_in_path(arg);
+
+          if (result != NULL)
+          {
+            printf("%s is %s\n", arg, result);
+          }
+          else
+          {
+            printf("%s: not found\n", arg);
+          }
+        }
+      }
+      // ==========================================
+      // pwd
+      // ==========================================
+      else if (strcmp(builtin, "pwd") == 0)
+      {
+        char cwd[4096];
+
+        if (getcwd(cwd, sizeof(cwd)) != NULL)
+        {
+          printf("%s\n", cwd);
+        }
+        else
+        {
+          perror("getcwd");
+        }
+      }
+      // ==========================================
+      // cd
+      // ==========================================
+      else if (strcmp(builtin, "cd") == 0)
+      {
+        if (arg == NULL)
+        {
+          continue;
+        }
+        else if (strcmp(arg, "~") == 0)
+        {
+          arg = getenv("HOME");
+        }
+
+        if (chdir(arg) != 0)
+        {
+          fprintf(stderr, "cd: %s: No such file or directory\n", arg);
+        }
+      }
+
+      // ==========================================
+      // Any other command
+      // (External execution will go here later)
+      // ==========================================
+      else
+      {
+        run_external(args, stdout_file, stderr_file, append_stdout, append_stderr);
+      }
+
+      free(command);
+    }
+
+    return 0;
+  }
