@@ -300,43 +300,42 @@ char *search_directory(const char *directory_name,
   return NULL;
 }
 
-
 char *search_path(const char *text)
 {
-    char *path_env = getenv("PATH");
+  char *path_env = getenv("PATH");
 
-    if (path_env == NULL)
-        return NULL;
+  if (path_env == NULL)
+    return NULL;
 
-    char path_copy[4096];
-    strcpy(path_copy, path_env);
+  char path_copy[4096];
+  strcpy(path_copy, path_env);
 
-    char *dir = strtok(path_copy, ":");
+  char *dir = strtok(path_copy, ":");
 
-    while (dir != NULL)
+  while (dir != NULL)
+  {
+    char *result = search_directory(dir, text, 1);
+
+    if (result != NULL)
     {
-        char *result = search_directory(dir, text, 1);
-
-        if (result != NULL)
-        {
-            return result;
-        }
-
-        dir = strtok(NULL, ":");
+      return result;
     }
 
-    return NULL;
+    dir = strtok(NULL, ":");
+  }
+
+  return NULL;
 }
 
 char *builtin_generator(const char *text, int state)
 {
-  
+  static int index;
+  static int len;
 
   if (state == 0)
   {
     index = 0;
     len = strlen(text);
-
   }
 
   while (builtins[index] != NULL)
@@ -354,9 +353,9 @@ char *builtin_generator(const char *text, int state)
 
 char *filename_generator(const char *text, int state)
 {
-    (void)state;
+  (void)state;
 
-    return search_directory(".", text, 0);
+  return search_directory(".", text, 0);
 }
 
 char **my_completion(const char *text, int start, int end)
@@ -367,13 +366,8 @@ char **my_completion(const char *text, int start, int end)
   {
     return rl_completion_matches(text, builtin_generator);
   }
-  else
-  {
     return rl_completion_matches(text, filename_generator);
-  }
-
-  rl_attempted_completion_over = 1;
-  return NULL;
+  
 }
 
 int main(int argc, char *argv[])
@@ -600,5 +594,4 @@ int main(int argc, char *argv[])
   }
 
   return 0;
-}
 }
