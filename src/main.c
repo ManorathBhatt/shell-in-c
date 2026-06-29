@@ -353,7 +353,11 @@ char *builtin_generator(const char *text, int state)
 
 char *filename_generator(const char *text, int state)
 {
-  (void)state;
+  if (state > 0)
+    {
+        return NULL;
+    }
+
 
   return search_directory(".", text, 0);
 }
@@ -376,6 +380,7 @@ int main(int argc, char *argv[])
   setbuf(stdout, NULL);
 
   rl_attempted_completion_function = my_completion;
+  rl_completion_append_character = ' ';
 
   while (1)
   {
