@@ -343,7 +343,7 @@ char **get_all_matches(const char *prefix,
       while ((entry = readdir(directory)) != NULL)
       {
         // ===== DEBUG 1 =====
-        printf("ENTRY: %s\n", entry->d_name);
+        
 
         // Skip . and ..
         if (strcmp(entry->d_name, ".") == 0 ||
@@ -360,7 +360,7 @@ char **get_all_matches(const char *prefix,
         }
 
         // ===== DEBUG 2 =====
-        printf("MATCH: %s\n", entry->d_name);
+        
 
         char fullpath[4096];
 
@@ -393,7 +393,7 @@ char **get_all_matches(const char *prefix,
         }
 
         // ===== DEBUG 3 =====
-        printf("ADDING: %s\n", matches[*match_count]);
+        
 
         (*match_count)++;
       }
@@ -402,7 +402,7 @@ char **get_all_matches(const char *prefix,
     }
 
     // ===== DEBUG 4 =====
-    printf("TOTAL MATCHES = %d\n", *match_count);
+    p
   }
   matches[*match_count] = NULL;
   return matches;
@@ -435,7 +435,7 @@ char **get_all_matches(const char *prefix,
     static int match_count;
     static int match_index;
 
-    printf("filename_generator: text='%s', state=%d\n", text, state);
+    
 
     if (state == 0)
     {
@@ -443,7 +443,7 @@ char **get_all_matches(const char *prefix,
       matches = get_all_matches(text, 0, &match_count);
     }
 
-    printf("filename_generator: text='%s', state=%d\n", text, state);
+    
 
     if (match_index < match_count)
       return strdup(matches[match_index++]);
