@@ -265,6 +265,8 @@ char *search_directory(const char *directory_name,
 
   struct dirent *entry;
   char fullpath[4096];
+  char result[256];
+  int first_match = 1;
 
   while ((entry = readdir(directory)) != NULL)
   {
@@ -291,12 +293,35 @@ char *search_directory(const char *directory_name,
         continue;
       }
     }
+    // First matching file
+    if (first_match)
+    {
+      strcpy(result, entry->d_name);
+      first_match = 0;
+    }
+    else
+    {
+      // Shorten result to the common prefix
+      int i = 0;
 
-    closedir(directory);
-    return strdup(entry->d_name);
+      while (result[i] &&
+             entry->d_name[i] &&
+             result[i] == entry->d_name[i])
+      {
+        i++;
+      }
+
+      result[i] = '\0';
+    }
   }
 
   closedir(directory);
+
+  if (!first_match)
+  {
+    return strdup(result);
+  }
+
   return NULL;
 }
 
@@ -354,10 +379,9 @@ char *builtin_generator(const char *text, int state)
 char *filename_generator(const char *text, int state)
 {
   if (state > 0)
-    {
-        return NULL;
-    }
-
+  {
+    return NULL;
+  }
 
   return search_directory(".", text, 0);
 }
@@ -370,8 +394,7 @@ char **my_completion(const char *text, int start, int end)
   {
     return rl_completion_matches(text, builtin_generator);
   }
-    return rl_completion_matches(text, filename_generator);
-  
+  return rl_completion_matches(text, filename_generator);
 }
 
 int main(int argc, char *argv[])
