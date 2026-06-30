@@ -419,7 +419,7 @@ char *filename_generator(const char *text, int state)
   static int match_index;
 
   printf("filename_generator: text='%s', state=%d\n", text, state);
-
+  printf("Found: %s\n", entry->d_name);
   if (state == 0)
   {
     match_index = 0;
@@ -427,10 +427,11 @@ char *filename_generator(const char *text, int state)
   }
 
   printf("filename_generator: text='%s', state=%d\n", text, state);
-
+  printf("Added: %s\n", matches[*match_count]);
+  printf("Total matches = %d\n", *match_count);
   if (match_index < match_count)
     return strdup(matches[match_index++]);
-
+  printf("Total matches = %d\n", *match_count);
   return NULL;
 }
 
