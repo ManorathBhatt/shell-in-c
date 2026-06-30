@@ -385,12 +385,12 @@ char **get_all_matches(const char *prefix,
 
     closedir(directory);
   }
+  matches[*match_count] = NULL;
+  return matches;
 }
 
-matches[*match_count] = NULL;
 
-return matches;
-}
+
 
 char *builtin_generator(const char *text, int state)
 {
