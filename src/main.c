@@ -252,129 +252,130 @@ void run_external(char *args[], char *stdout_file, char *stderr_file, int append
   wait(NULL);
 }
 
-char *search_directory(const char *directory_name,
-                       const char *prefix,
-                       int executable_only)
+char **get_all_matches(const char *prefix,
+                       int command_completion,
+                       int *match_count)
 {
-  DIR *directory = opendir(directory_name);
+  static char *matches[100];
 
-  if (directory == NULL)
+  *match_count = 0;
+
+  // ============================
+  // Command completion
+  // ============================
+  if (command_completion)
   {
-    return NULL;
-  }
-
-  struct dirent *entry;
-  char fullpath[4096];
-  char result[256];
-  int first_match = 1;
-
-  while ((entry = readdir(directory)) != NULL)
-  {
-    // Skip files that don't match the prefix
-    if (strncmp(entry->d_name,
-                prefix,
-                strlen(prefix)) != 0)
+    // -------- Builtins --------
+    for (int i = 0; builtins[i] != NULL; i++)
     {
-      continue;
-    }
-
-    // If we're searching executables,
-    // verify that the file is executable.
-    if (executable_only)
-    {
-      snprintf(fullpath,
-               sizeof(fullpath),
-               "%s/%s",
-               directory_name,
-               entry->d_name);
-
-      if (access(fullpath, X_OK) != 0)
+      if (strncmp(builtins[i],
+                  prefix,
+                  strlen(prefix)) == 0)
       {
-        continue;
+        matches[*match_count] = strdup(builtins[i]);
+        (*match_count)++;
       }
     }
-    // First matching file
-    if (first_match)
-    {
-      strcpy(result, entry->d_name);
-      first_match = 0;
-    }
-    else
-    {
-      // Shorten result to the common prefix
-      int i = 0;
 
-      while (result[i] &&
-             entry->d_name[i] &&
-             result[i] == entry->d_name[i])
+    // -------- PATH executables --------
+    char *path_env = getenv("PATH");
+
+    if (path_env != NULL)
+    {
+      char path_copy[4096];
+      strcpy(path_copy, path_env);
+
+      char *dir = strtok(path_copy, ":");
+
+      while (dir != NULL)
       {
-        i++;
+        DIR *directory = opendir(dir);
+
+        if (directory != NULL)
+        {
+          struct dirent *entry;
+          char fullpath[4096];
+
+          while ((entry = readdir(directory)) != NULL)
+          {
+            if (strncmp(entry->d_name,
+                        prefix,
+                        strlen(prefix)) != 0)
+            {
+              continue;
+            }
+
+            snprintf(fullpath,
+                     sizeof(fullpath),
+                     "%s/%s",
+                     dir,
+                     entry->d_name);
+
+            if (access(fullpath, X_OK) == 0)
+            {
+              matches[*match_count] =
+                  strdup(entry->d_name);
+
+              (*match_count)++;
+            }
+          }
+
+          closedir(directory);
+        }
+
+        dir = strtok(NULL, ":");
+      }
+    }
+  }
+
+  // ============================
+  // Filename completion
+  // ============================
+  else
+  {
+    DIR *directory = opendir(".");
+
+    if (directory != NULL)
+    {
+      struct dirent *entry;
+
+      while ((entry = readdir(directory)) != NULL)
+      {
+        if (strncmp(entry->d_name,
+                    prefix,
+                    strlen(prefix)) == 0)
+        {
+          matches[*match_count] =
+              strdup(entry->d_name);
+
+          (*match_count)++;
+        }
       }
 
-      result[i] = '\0';
+      closedir(directory);
     }
   }
 
-  closedir(directory);
+  matches[*match_count] = NULL;
 
-  if (!first_match)
-  {
-    return strdup(result);
-  }
-
-  return NULL;
-}
-
-char *search_path(const char *text)
-{
-  char *path_env = getenv("PATH");
-
-  if (path_env == NULL)
-    return NULL;
-
-  char path_copy[4096];
-  strcpy(path_copy, path_env);
-
-  char *dir = strtok(path_copy, ":");
-
-  while (dir != NULL)
-  {
-    char *result = search_directory(dir, text, 1);
-
-    if (result != NULL)
-    {
-      return result;
-    }
-
-    dir = strtok(NULL, ":");
-  }
-
-  return NULL;
+  return matches;
 }
 
 char *builtin_generator(const char *text, int state)
 {
-  static int index;
-  static int len;
+  static char **matches;
+  static int match_count;
+  static int match_index;
 
   if (state == 0)
   {
-    index = 0;
-    len = strlen(text);
+    match_index = 0;
+    matches = get_all_matches(text, 1, &match_count);
   }
 
-  while (builtins[index] != NULL)
+  if (match_index < match_count)
   {
-    char *name = builtins[index++];
-
-    if (strncmp(name, text, len) == 0)
-    {
-      return strdup(name);
-    }
-  }
-  if (state == 0)
-  {
-    return search_path(text);
+    return strdup(matches[match_index++]);
   }
 
   return NULL;
@@ -382,12 +383,20 @@ char *builtin_generator(const char *text, int state)
 
 char *filename_generator(const char *text, int state)
 {
-  if (state > 0)
+  static char **matches;
+  static int match_count;
+  static int match_index;
+
+  if (state == 0)
   {
-    return NULL;
+    match_index = 0;
+    matches = get_all_matches(text, 0, &match_count);
   }
 
-  return search_directory(".", text, 0);
+  if (match_index < match_count)
+    return strdup(matches[match_index++]);
+
+  return NULL;
 }
 
 char **my_completion(const char *text, int start, int end)
