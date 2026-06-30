@@ -437,7 +437,22 @@ char *filename_generator(const char *text, int state)
   }
 
   if (match_index < match_count)
-    return strdup(matches[match_index++]);
+  {
+    char *result = matches[match_index++];
+
+    // Directory -> don't append a space
+    if (result[strlen(result) - 1] == '/')
+    {
+      rl_completion_append_character = '\0';
+    }
+    // File -> append a space
+    else
+    {
+      rl_completion_append_character = ' ';
+    }
+
+    return strdup(result);
+  }
 
   return NULL;
 }
@@ -452,7 +467,6 @@ char **my_completion(const char *text, int start, int end)
     return rl_completion_matches(text, builtin_generator);
   }
 
-  rl_completion_append_character = '\0';
   return rl_completion_matches(text, filename_generator);
 }
 
