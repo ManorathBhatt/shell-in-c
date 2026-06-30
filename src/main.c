@@ -1,3 +1,4 @@
+#include <sys/stat.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <stdio.h>
@@ -343,22 +344,52 @@ char **get_all_matches(const char *prefix,
       {
         if (strncmp(entry->d_name,
                     prefix,
-                    strlen(prefix)) == 0)
+                    strlen(prefix)) != 0)
         {
-          matches[*match_count] =
-              strdup(entry->d_name);
-
-          (*match_count)++;
+          continue;
         }
+
+        char fullpath[4096];
+
+        snprintf(fullpath,
+                 sizeof(fullpath),
+                 "./%s",
+                 entry->d_name);
+
+        struct stat st;
+
+        if (stat(fullpath, &st) != 0)
+        {
+          continue;
+        }
+
+        if (S_ISDIR(st.st_mode))
+        {
+          char temp[4096];
+
+          snprintf(temp,
+                   sizeof(temp),
+                   "%s/",
+                   entry->d_name);
+
+          matches[*match_count] = strdup(temp);
+        }
+        else
+        {
+          matches[*match_count] = strdup(entry->d_name);
+        }
+
+        (*match_count)++;
       }
-
-      closedir(directory);
     }
+
+    closedir(directory);
   }
+}
 
-  matches[*match_count] = NULL;
+matches[*match_count] = NULL;
 
-  return matches;
+return matches;
 }
 
 char *builtin_generator(const char *text, int state)
