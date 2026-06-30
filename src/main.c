@@ -467,8 +467,6 @@ char **get_all_matches(const char *prefix,
     // Disable output buffering
     setbuf(stdout, NULL);
 
-    rl_attempted_completion_function = my_completion;
-
     while (1)
     {
 
