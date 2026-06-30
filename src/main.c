@@ -404,6 +404,10 @@ char **get_all_matches(const char *prefix,
     // ===== DEBUG 4 =====
     printf("TOTAL MATCHES = %d\n", *match_count);
   }
+  matches[*match_count] = NULL;
+  return matches;
+}
+  
 
   char *builtin_generator(const char *text, int state)
   {
