@@ -372,8 +372,12 @@ char *builtin_generator(const char *text, int state)
       return strdup(name);
     }
   }
+  if (state == 0)
+  {
+    return search_path(text);
+  }
 
-  return search_path(text);
+  return NULL;
 }
 
 char *filename_generator(const char *text, int state)
