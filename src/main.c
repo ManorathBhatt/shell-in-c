@@ -402,7 +402,7 @@ char **get_all_matches(const char *prefix,
     }
 
     // ===== DEBUG 4 =====
-    p
+    
   }
   matches[*match_count] = NULL;
   return matches;
