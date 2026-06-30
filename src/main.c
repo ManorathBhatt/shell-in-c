@@ -418,11 +418,15 @@ char *filename_generator(const char *text, int state)
   static int match_count;
   static int match_index;
 
+  printf("filename_generator: text='%s', state=%d\n", text, state);
+
   if (state == 0)
   {
     match_index = 0;
     matches = get_all_matches(text, 0, &match_count);
   }
+
+  printf("filename_generator: text='%s', state=%d\n", text, state);
 
   if (match_index < match_count)
     return strdup(matches[match_index++]);
@@ -447,7 +451,6 @@ int main(int argc, char *argv[])
   setbuf(stdout, NULL);
 
   rl_attempted_completion_function = my_completion;
-  rl_completion_append_character = ' ';
 
   while (1)
   {
