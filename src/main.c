@@ -17,7 +17,8 @@ char *builtins[] =
         "type",
         "pwd",
         "cd",
-        "complete" NULL};
+        "complete" ,
+        NULL};
 
 // ==================================================
 // REFACTOR #1
