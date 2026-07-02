@@ -10,6 +10,17 @@
 #include <readline/history.h>
 #include <dirent.h>
 
+#define MAX_COMPLETIONS 100
+
+typedef struct
+{
+  char command[256];
+  char script[1024];
+} Completion;
+
+Completion completions[MAX_COMPLETIONS];
+int completion_count = 0;
+
 char *builtins[] =
     {
         "echo",
@@ -17,7 +28,7 @@ char *builtins[] =
         "type",
         "pwd",
         "cd",
-        "complete" ,
+        "complete",
         NULL};
 
 // ==================================================
@@ -683,15 +694,39 @@ int main(int argc, char *argv[])
       }
     }
     // ==========================================
-    // cd
+    // complete
     // ==========================================
-    else if (strcmp(builtin,"complete") == 0)
+    else if (strcmp(builtin, "complete") == 0)
     {
-      if (arg[1] != NULL && strcmp(args[1] , "-p") == 0 && args[2] != NULL)
+
+      if (args[0] != NULL && strcmp(args[1], "-C") == 0 && args[2] != NULL && args[3] != NULL)
       {
-        printf("complete: %s: no completion specification\n" , args[2]);
+        strcpy(completions[completion_count].script, args[2]);
+        strcpy(completions[completion_count].command, args[3]);
+
+        completion_count++;
       }
-      
+
+      if (arg[1] != NULL && strcmp(args[1], "-p") == 0 && args[2] != NULL)
+      {
+        int found = 0;
+
+        for (int i = 0; i < completion_count; i++)
+        {
+          if (strcmp(completions[i].command), args[2] == 0)
+          {
+            printf("complete -C '%s' %s\n", completions[i].script, completions[i].command);
+            found = 1;
+            break;
+          }
+        }
+
+        if (!found)
+        {
+          printf("complete: %s: no completion specification\n",
+                 args[2]);
+        }
+      }
     }
 
     // ==========================================
