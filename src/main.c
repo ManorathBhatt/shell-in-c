@@ -689,7 +689,7 @@ int main(int argc, char *argv[])
     {
       if (arg[1] != NULL && strcmp(args[1] , "-p") == 0 && args[2] != NULL)
       {
-        printf("complete: %s: no complete specification\n" , args[2]);
+        printf("complete: %s: no completion specification\n" , args[2]);
       }
       
     }
