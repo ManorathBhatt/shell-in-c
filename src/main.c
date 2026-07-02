@@ -686,7 +686,7 @@ int main(int argc, char *argv[])
     // ==========================================
     else if (strcmp(builtin,"complete") == 0)
     {
-      
+      printf("complete is a shell builtin");
     }
 
     // ==========================================
