@@ -17,7 +17,7 @@ char *builtins[] =
         "type",
         "pwd",
         "cd",
-        NULL};
+        "complete" NULL};
 
 // ==================================================
 // REFACTOR #1
@@ -29,7 +29,8 @@ int is_builtin(char *cmd)
          !strcmp(cmd, "echo") ||
          !strcmp(cmd, "type") ||
          !strcmp(cmd, "pwd") ||
-         !strcmp(cmd, "cd");
+         !strcmp(cmd, "cd") ||
+         !strcmp(cmd, "complete");
 }
 
 // ==================================================
@@ -679,6 +680,13 @@ int main(int argc, char *argv[])
       {
         fprintf(stderr, "cd: %s: No such file or directory\n", arg);
       }
+    }
+    // ==========================================
+    // cd
+    // ==========================================
+    else if (strcmp(builtin,"complete") == 0)
+    {
+      
     }
 
     // ==========================================
