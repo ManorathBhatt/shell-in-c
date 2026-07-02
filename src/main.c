@@ -687,7 +687,11 @@ int main(int argc, char *argv[])
     // ==========================================
     else if (strcmp(builtin,"complete") == 0)
     {
-      printf("complete is a shell builtin");
+      if (arg[1] != NULL && strcmp(args[1] , "-p") == 0 && args[2] != NULL)
+      {
+        printf("complete: %s: no complete specification\n" , args[2]);
+      }
+      
     }
 
     // ==========================================
