@@ -707,13 +707,13 @@ int main(int argc, char *argv[])
         completion_count++;
       }
 
-      if (arg[1] != NULL && strcmp(args[1], "-p") == 0 && args[2] != NULL)
+      if (args[1] != NULL && strcmp(args[1], "-p") == 0 && args[2] != NULL)
       {
         int found = 0;
 
         for (int i = 0; i < completion_count; i++)
         {
-          if (strcmp(completions[i].command), args[2] == 0)
+          if (strcmp(completions[i].command, args[2]) == 0)
           {
             printf("complete -C '%s' %s\n", completions[i].script, completions[i].command);
             found = 1;
